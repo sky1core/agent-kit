@@ -28,8 +28,27 @@ Rust 코드를 증명할 때 읽는다. 사용할 revision의 공식 문서·실
 - `assume`, `admit`, `external_body`, `assume_specification` 등으로 남긴 의무를 식별한다. `external`로 검증 대상에서 빠진 함수도 확인한다. 등록된 외부 계약과 자체 코드에 추가한 미증명 가정을 혼동하지 않는다.
 - 검증기의 실제 대상·가정 보고를 확인한다. `--no-cheating`을 사용한다면 해당 버전에서 무엇을 거부하는지 확인하고 허용한 외부 계약과 대조한다. 거부가 없다는 사실만으로 명세의 충분함이나 전체 범위를 입증하지는 못한다.
 - spec/proof 함수의 종료와 exec 종료를 구별한다. 기본 exec `decreases` 검사는 피호출자가 종료한다는 전제 아래의 검사다. 전체 종료를 주장하려면 호출 관계·신뢰 계약의 종료 보장까지 연결한다. 종료 검사 비활성 속성을 빠뜨리지 않는다.
+- `--verify-module`·`--verify-only-module`·`--verify-function` 같은 선택 옵션은 사용할 버전의 도움말로 확인한다. 선택 실행이 출력한 `verified`·`errors` 수는 선택 범위의 수치이므로 선택 조건과 함께 기록하고 crate 전체 실행의 결과와 구분한다.
+- `Resource limit (rlimit) exceeded`는 미증명이다. `#[verifier::rlimit(n)]`이나 `--rlimit`으로 한도를 올리기 전에 변경하지 않은 소스의 같은 함수가 같은 한도에서 통과하는지 대조하고, 보조정리 분리·불필요한 전개 축소·증명 단위 분해를 검토한다. exec 함수를 나누는 것은 실행 코드 변경이므로 제품 변경으로 다루고, 증명에 쓴 입력이 변경이 반영된 소스와 일치하는지 확인한다.
+- 두 실행을 비교하는 속성은 실제 exec 함수를 두 번 호출하는 증명 전용 exec 함수의 계약으로 검증할 수 있다. 그 함수가 일반 빌드에서 제외되는지, 두 호출 대상이 제품 함수인지, 둘째 호출이 시작할 때의 상태가 명제에서 정한 초기 조건을 충족하는지 확인한다. 호출부의 증명은 피호출 함수의 명세에 의존하므로 그 명세가 실제 본문에 대해 증명됐는지 확인하고, 성공 유지를 주장하면 종료 보장도 확인한다. ghost 이벤트 기록을 전제로 썼으면 실제 상태 변화와의 대응 증명도 확인한다.
+- Verus 안내는 SMT 솔버의 비선형 이론을 쓰는 `nonlinear_arith` 모드가 예측하기 어려워 기본 설정에서 꺼져 있다고 밝힌다. 기본 동작과 모드의 이름은 사용할 버전에서 확인한다. 환의 등식은 `integer_ring`으로, 그 밖의 산술 사실은 산술 라이브러리의 보조정리나 필요한 사실만 전제로 넘긴 작은 보조정리로 분리해 증명 문맥을 줄인다. `nonlinear_arith`의 통과는 같은 입력에서 재현되는지 확인한다.
+- 증명 작성을 에이전트에 맡겼으면 추가된 내용에서 명세(`requires`·`ensures`)와 실행 코드가 바뀌었는지를 증명 본문의 변경과 구분해 확인한다.
 
-근거: [개요와 지원 범위](https://verus-lang.github.io/verus/guide/), [외부 명세 가정](https://verus-lang.github.io/verus/guide/reference-assume-specification.html), [속성 목록](https://verus-lang.github.io/verus/guide/reference-attributes.html), [exec 종료 검사](https://verus-lang.github.io/verus/guide/exec_termination.html).
+근거: [개요와 지원 범위](https://verus-lang.github.io/verus/guide/), [외부 명세 가정](https://verus-lang.github.io/verus/guide/reference-assume-specification.html), [속성 목록](https://verus-lang.github.io/verus/guide/reference-attributes.html), [exec 종료 검사](https://verus-lang.github.io/verus/guide/exec_termination.html), [비선형 산술](https://verus-lang.github.io/verus/guide/nonlinear.html), [LLM을 쓴 증명 작성](https://verus-lang.github.io/verus/guide/llmforverusproof.html).
+
+### Verus 명세를 Lean의 검증 의무로 옮기는 도구
+
+Vermilion처럼 Verus 프런트엔드의 중간 표현에서 Lean의 검증 의무를 생성하는 도구를 검토할 때 확인한다.
+
+- 옮겨지는 것은 소스와 명세의 의미다. 기존 solver의 풀이 결과나 증명서를 다시 검사하는 방식이 아니며, trigger 같은 solver용 지시는 Lean 쪽에서 쓰이지 않는다. 증명은 새로 써야 할 수 있다.
+- 도구가 고정한 Verus fork·Rust toolchain·Lean·수학 라이브러리의 버전이 제품의 것과 맞는지, 대상 crate 전체가 그 프런트엔드를 통과하는지를 적용 전에 확인한다. 통과시키려고 소스를 고친 사본의 결과는 원본의 결과가 아니다.
+- 프런트엔드의 계약 전달, 중간 표현으로의 변환, 검증 의무 생성, 생성된 의무 전체를 검사하고 실패를 전파하는 실행기가 신뢰 경계다. 의무 생성의 건전성이 증명되지 않은 도구에서는 번역을 신뢰 가정으로 보고한다. 원래의 `assume_specification`·외부 계약은 옮긴 뒤에도 가정이다.
+- 기존 solver 경로와 프런트엔드를 공유하므로 두 경로의 결과가 같다는 것은 프런트엔드의 오류에 대해 독립된 확인이 아니다.
+- `decreases` 없이 부분정확성만 허용한 루프의 결과를 종료 증명으로 쓰지 않는다.
+- 도구 문서의 사례 성과를 인용할 때는 범위(대상 함수, 남은 `sorry`, 수정된 소스 사본이나 stub의 사용)를 확인한다.
+- 합성한 결론의 보고는 [Lean 참조](lean.md)의 합성 절을 따른다.
+
+근거: [Vermilion 개요](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/README.md), [신뢰 경계](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/trust.md), [지원 범위](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/support.md).
 
 ## Kani
 
@@ -44,6 +63,11 @@ Rust 코드를 증명할 때 읽는다. 사용할 revision의 공식 문서·실
 
 - Creusot은 기본 부분정확성과 `#[check(terminates)]`의 종료 보증을 구별한다. `#[trusted]`는 구현과 명세를 가정하며 erasure 검사도 생략한다. 표준 계약의 미보장 panic과 target 의존성도 확인한다.
 - Aeneas는 사용할 버전의 safe Rust 부분집합·루프·generic 제한과 unsafe·동시성 지원을 확인한다. 외부 모델의 수동 구현과 원본 의미의 대응은 별도 신뢰 경계다.
-- Lean 등의 증명 보조기를 쓰면 최종 정리의 전이적 공리·미완성 증명 의존성을 검사한다. Lean의 `#print axioms`에서 `sorryAx`와 추가 공리를 확인하고, native evaluation이 신뢰 기반을 넓히는지도 명시한다. 커널이 정리를 받아들였다는 사실과 그 정리가 제품 요구를 뜻한다는 판단은 별개다.
+- 추출이 오류 없이 끝나도 대상 함수의 본문이 불투명 선언으로만 남을 수 있다. 추출 시도마다 대상 본문의 유무와 본문 없이 남은 의존성을 확인한다. 불투명 선언에 대한 정리를 본문에 대한 정리로 세지 않는다.
+- 추출기 지원 라이브러리의 정수·배열·슬라이스·`Vec` 연산 모델은 추출기 버전마다 실제 Rust와 경계값에서 대조하고, 대조 범위와 결과를 정리의 근거와 함께 보관한다. 본문 없는 외부 선언과 구체화되지 않은 trait 호출은 이 대조에 들어가지 않으므로 따로 검토한다.
+- Rust의 부호 있는 `MIN / -1`과 `MIN % -1`은 overflow 검사 설정과 무관하게 panic이다. 모델이 이런 입력에서 값을 반환하면, 그 연산에 의존하는 정리는 호출 위치에서 해당 입력의 배제를 증명해야 한다.
+- 덧셈·곱셈의 overflow처럼 검사 설정에 따라 panic 또는 wrap이 되는 연산에서, 모델이 값을 반환한다는 정리를 두 설정에 모두 적용하려면 모델이 값을 반환하는 입력 전체에서 모델의 결과가 두 설정의 같은 타입·타깃의 실제 연산 결과와 같다는 근거가 필요하다. 모델의 연산 정의(값을 반환하는 조건과 반환값)를 언어 명세의 연산 정의와 대조해 그 근거를 남긴다. 경계값·표본 실행의 대조는 보조 근거이며 입력 전체의 일치를 대신하지 않는다. 그 연산이 실패한다는 정리는 overflow 검사를 켠 빌드에만 적용된다. 명제에는 프로파일 이름이 아니라 실제 overflow 검사 설정을 적는다.
+- 추출 모델의 `str`은 Rust의 UTF-8 조건을 벗어난 값을, `str`·슬라이스·`Vec`은 크기 한도를 벗어난 값을 포함할 수 있다. 모델이 표현하지 않는 상태(용량·주소·별칭 등)는 타입과 추출기 버전에 따라 다르므로 사용할 버전에서 확인한다. 모델의 반례가 Rust 값으로 존재하는지 확인하고, 필요한 언어 불변식은 명제의 명시적 전제로 넣는다.
+- 추출 모델의 정리를 Lean 등의 증명 보조기에서 증명하면 [Lean 참조](lean.md)의 연결·전술·공리 감사를 따른다. 추출기 지원 라이브러리의 전용 전술과 문서 예제도 사용할 설치본에서 구문과 추가되는 공리를 확인한다.
 
-근거: [Creusot 시작](https://guide.creusot.rs/), [종료](https://guide.creusot.rs/termination.html), [trusted](https://guide.creusot.rs/trusted.html), [Aeneas 지원 범위와 외부 모델](https://github.com/AeneasVerif/aeneas), [Lean 공리 의존성](https://lean-lang.org/doc/reference/latest/Axioms/).
+근거: [Creusot 시작](https://guide.creusot.rs/), [종료](https://guide.creusot.rs/termination.html), [trusted](https://guide.creusot.rs/trusted.html), [Aeneas 지원 범위와 외부 모델](https://github.com/AeneasVerif/aeneas).
