@@ -53,9 +53,10 @@ Rust의 추출 경로는 [Rust 참조](rust.md)의 Creusot·Aeneas 절을, Go의
 - 최종 정리마다 `#print axioms`의 전이적 공리 의존성과 사용한 내보내기 도구의 출력을 확인한다. 신뢰 정책과의 대조 기준은 [증거와 경계 감사](evidence-and-boundaries.md)의 「검증 게이트의 자체 점검」을 따른다. `sorryAx`는 미완성 증명이다. 평가 공리가 있으면 신뢰 기반이 넓어진 것이므로 명시한다. 문서의 요약(표준 공리만 쓴다는 설명 등)보다 최종 정리의 실제 의존성 출력을 우선한다.
 - `#print axioms` 출력과 정리의 전체 내보내기에 포함된 공리 선언이 다를 수 있다. 허용한 선언마다 종류(표준 공리, 본문 없는 외부 함수·타입 선언, 그 밖에 신뢰 정책이 허용한 공리)와 허용 근거를 적는다.
 - 외부 동작의 계약은 공리로 선언하지 않고 정리의 명시적 전제로 둔다.
-- 고정한 명제 문장과 증명된 정리의 문장이 같은지, 허용한 공리만 쓰는지를 대조한다. Lean 4.35 이상에서는 내장 명령 `lake comparator`를 쓰고, 대조한 정리 이름, 허용 공리, 실제 실행 결과를 기록한다.
-- `lake comparator`의 보장이 의존하는 전제를 사용할 버전의 문서에서 확인하고 충족 여부를 함께 기록한다. 명제 모듈이 전이적으로 import하는 것 전체가 신뢰 대상이다. 빌드 설정 파일(lakefile), `lake-manifest.json`, 그 둘이 요구하는 의존성 전체도 신뢰 대상이다. 빌드는 기존 `.lake` 디렉터리가 없는 상태에서 시작해야 한다. 증명을 작성·빌드한 작업 디렉터리에서 그대로 실행한 결과는 이 전제를 충족하지 않는다. 샌드박스 도구가 있는 Linux에서 권한 없는 사용자로 실행한다.
-- 샌드박스를 끄는 옵션으로 실행했으면 대신 쓴 격리 수단을 밝히고, 격리가 없으면 대조 결과로 세지 않는다. 내보내기 파일을 직접 넘기는 옵션은 그 파일과 작업 디렉터리의 모듈이 대응하는지 검사하지 않으므로 대응 근거를 따로 남긴다. 실행하지 못했으면 미실행으로 보고한다.
+- 고정한 명제 문장과 증명된 정리의 문장이 같은지, 허용한 공리만 쓰는지를 대조한다. Lean 4.35 이상에서는 이 대조에 내장 명령 `lake comparator`를 쓸 수 있다.
+- 기준 명제와 그 의존성, 검사할 정리 목록, 허용 공리를 담은 설정(`comparator.json`)은 증명 작성 전에 고정한다. 증명 작성자의 쓰기 범위 밖에서 관리하거나 사전에 확정한 revision과 대조한 설정을 쓰고, 실제로 적용된 설정과 판정을 기록한다.
+- 보장이 의존하는 전제를 사용할 버전의 문서에서 확인하고 충족 여부를 기록한다. 명제 모듈이 전이적으로 import하는 것 전체가 신뢰 대상이다. 명령이 모듈을 빌드하는 경우에는 빌드 설정 파일(lakefile), `lake-manifest.json`, 그 둘이 요구하는 의존성 전체도 신뢰 대상이며, 기존 `.lake` 디렉터리가 없는 상태에서 시작해야 한다. 증명을 작성·빌드한 작업 디렉터리에서 그대로 실행한 결과는 이 전제를 충족하지 않는다. 기본 격리 실행에는 Linux와 동작하는 `bubblewrap`이 필요하고, 권한 없는 사용자로 실행한다.
+- 격리를 끄는 옵션으로 실행했으면 대신 쓴 격리 수단을 밝히고, 격리가 없으면 대조 결과로 세지 않는다. 내보내기 파일을 직접 넘기면 명령은 그 파일과 작업 공간의 모듈이 대응하는지 검사하지 않는다. 그 결과를 현재 소스에 적용하려면 각 내보내기 파일의 생성 입력과 소스의 대응을 따로 확인한다. 실행하지 못했으면 미실행으로 보고한다.
 - 내보낸 증명을 별도로 구현된 커널로 다시 검사한 결과, 같은 커널의 재실행, 빈 환경에서 다시 빌드한 산출물의 일치는 서로 다른 근거다. 구분해 보고하고 각각이 검사한 대상 집합을 적는다.
 - 검사한 산출물이 현재 소스의 것인지, 텍스트 검색의 한계, 게이트의 실패 전파도 [증거와 경계 감사](evidence-and-boundaries.md)의 「검증 게이트의 자체 점검」을 따른다.
 - 빌드 성공, `sorry` 문자열의 부재, 공리 감사, 명제 대조는 정리의 전제가 제품 입력을 좁혔는지와 정리가 실제 코드에 이어졌는지를 판정하지 않는다. 명제와 요구의 대조, 모델과 실제 코드의 연결은 따로 확인한다.
@@ -76,7 +77,7 @@ Rust의 추출 경로는 [Rust 참조](rust.md)의 Creusot·Aeneas 절을, Go의
 | 자료 | 확인할 내용 |
 |---|---|
 | [Lean: 공리 의존성](https://lean-lang.org/doc/reference/latest/Axioms/) | `#print axioms`가 출력하는 의존성과 표준 공리. |
-| [Lean: `lake comparator`와 `lake check`](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/#lake-comparator), [증명 검증의 보안 모델](https://lean-lang.org/doc/reference/latest/ValidatingProofs/#validating-comparator) | 고정한 명제 모듈(challenge)과 증명 모듈(solution)의 정리 문장·허용 공리를 대조하고 커널로 다시 검사하는 내장 명령(Lean 4.35 이상). 보장이 의존하는 전제, 설정 파일의 형식, 샌드박스가 막는 범위, 함께 실행할 수 있는 외부 검사기. |
+| [Lean: `lake comparator`와 `lake check`](https://lean-lang.org/doc/reference/latest/Build-Tools-and-Distribution/Lake/#lake-comparator), [증명 검증의 보안 모델](https://lean-lang.org/doc/reference/latest/ValidatingProofs/#validating-comparator) | Lean 4.35 이상의 내장 명령. `lake comparator`는 고정한 명제 모듈(challenge)과 증명 모듈(solution)의 정리 문장과 지정한 허용 공리를 대조하고 커널로 다시 검사한다. `lake check`는 기본 빌드 대상이나 제공한 내보내기 파일을 커널로 다시 검사하고 표준 공리만 쓰는지 확인한다. 보장이 의존하는 전제, 설정 파일의 형식, 격리가 막는 범위, 함께 실행할 수 있는 외부 검사기. |
 | [Riemann 가설 Lean 증명의 검증 기록](https://math.mit.edu/~drew/grh/) | 소스 빌드, 정리별 공리 감사, 커널 재검사, 별도로 구현된 커널의 검사, 독립 명제와의 대조, 격리 재빌드의 일치를 구분해 보고한 사례. |
 | [Anthropic: Riemann zeta 영점 비율의 하한 개선](https://www.anthropic.com/research/riemann-zeta), [형식화 저장소](https://github.com/anthropics/formal-math/tree/11b6c7e3c927df2658f513b6b68ea7f8929c62c5/zeta23) | 수학 라이브러리만 import하는 명제 모듈과 증명 모듈을 분리하고 comparator 설정을 함께 두는 구성. 수학 결과의 사례이며 소프트웨어 검증 사례는 아니다. |
 | [con-ron](https://github.com/leanprover/con-ron/blob/e772d54f0590d0fbb8fbcd7e400c75831de1f443/README.md), [최종 정리](https://github.com/leanprover/con-ron/blob/e772d54f0590d0fbb8fbcd7e400c75831de1f443/proof/ConRon/MainTheorem.lean) | 순수 기준 명세, 구현의 자료구조를 따르는 증명 보조기 쪽 정의, 실제 Rust 소스에서 추출한 드라이버 모델을 차례로 이은 구조. 중간 정의는 명세 쪽 단계이고 맨 아래는 추출 모델이다. 최종 정리는 모델의 입출력 환경에서 종료 코드 0으로 끝난 실행에 적용되며, 평가 공리와 번역기 신뢰가 남는다. |
